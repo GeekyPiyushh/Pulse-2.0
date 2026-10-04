@@ -1,30 +1,24 @@
 import React, { useState } from 'react';
 import { motion, useTransform } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { heroMedia, eventZones } from '../../data/eventZones';
 import { useRouteWipe } from './RouteWipeTransition';
 import { useReducedMotionSafe } from '../../hooks/useReducedMotionSafe';
 
 /**
- * TUNING CONFIG: Hero Scattered Media Parallax & Bridge
- * Floating cards styled with warm cream / off-white (#F4F1EA) background framing,
- * significantly enlarged dimensions (wider, longer, more prominent),
- * smooth travel distances synchronized with the hero exit into the zone strip.
+ * TUNING CONFIG: Hero Scattered Photo Cards (§5, §7, §8)
+ * - Edge-to-edge photo fill (no border, no padding, no shadow, corner radius 6px)
+ * - Cinematic grade: contrast(1.08) saturate(1.1) brightness(0.9), film-grain 7%, faint vignette
+ * - Keyboard accessible <Link> with aria-label="Open [Zone Name] zone"
+ * - Hover / focus: image scales 1.03, tiny mono tag fades in below card
+ * - Upper photos exit faster (1.1x–1.5x), bridge image grows from 9vw to 18.9vw
  */
-const MEDIA_MOTION_CONFIG = {
-  upperExitSpeed: 1.35,
-  naturalScrollSpeed: 1.0,
-  bridgeGrowScrollEnd: 0.65,
-  hoverScale: 1.035,
-  creamBg: '#F4F1EA',
-  creamBgLight: '#FAF8F3',
-};
-
 export function FloatingEventMedia({ scrollYProgress }) {
   const shouldReduceMotion = useReducedMotionSafe();
   const { wipeTo } = useRouteWipe();
-  const [hoveredZoneId, setHoveredZoneId] = useState(null);
+  const [hoveredCardId, setHoveredCardId] = useState(null);
 
-  // Global fade-out as the transition into the pinned strip takes over (no empty void)
+  // Global layer opacity fades out as transition into strip takes over
   const layerOpacity = useTransform(
     scrollYProgress,
     [0.55, 0.85],
@@ -38,7 +32,7 @@ export function FloatingEventMedia({ scrollYProgress }) {
         position: 'absolute',
         inset: 0,
         pointerEvents: 'box-none',
-        zIndex: 5,
+        zIndex: 4,
         overflow: 'visible',
         opacity: shouldReduceMotion ? 1 : layerOpacity,
       }}
@@ -51,9 +45,9 @@ export function FloatingEventMedia({ scrollYProgress }) {
             scrollYProgress={scrollYProgress}
             shouldReduceMotion={shouldReduceMotion}
             onSelectZone={() => wipeTo(`/assignments?zone=${item.zoneId}`)}
-            isHovered={hoveredZoneId === item.id}
-            onHoverStart={() => setHoveredZoneId(item.id)}
-            onHoverEnd={() => setHoveredZoneId(null)}
+            isHovered={hoveredCardId === item.id}
+            onHoverStart={() => setHoveredCardId(item.id)}
+            onHoverEnd={() => setHoveredCardId(null)}
           />
         );
       })}
@@ -73,43 +67,42 @@ function ScatteredCard({
   const isBridge = Boolean(item.isBridge);
   const zoneInfo = eventZones.find((z) => z.id === item.zoneId) || eventZones[0];
 
-  // Natural scroll baseline with upper photo speed boost
-  const travelDistance = item.speed > 1.1 ? -110 * item.speed : -75 * item.speed;
+  // Natural scroll baseline with upper photo speed boost (§8: slots 1–3 exit 1.1x–1.5x)
+  const travelDistance = item.speed > 1.1 ? -105 * item.speed : -68 * item.speed;
   const yTranslate = useTransform(
     scrollYProgress,
     [0, 0.72],
     ['0vh', `${travelDistance}vh`]
   );
 
-  // Below-the-fold entrance (small crowd & bridge DJ rise into view)
+  // Below-the-fold entrance (small crowd & bridge image rise into view)
   const belowFoldTranslate = useTransform(
     scrollYProgress,
-    [0, 0.65],
-    ['0vh', '-65vh']
+    [0, 0.74],
+    ['0vh', '-72vh']
   );
 
-  // Bridge DJ growth and center drift
+  // Bridge image growth (§8: starts at ~9vw, grows to ~18.9vw by ~74vh of scroll, radius 6px to 12px)
   const bridgeScale = useTransform(
     scrollYProgress,
-    [0, 0.65],
-    [1.0, 1.7]
-  );
-
-  const bridgeX = useTransform(
-    scrollYProgress,
-    [0, 0.65],
-    ['0vw', '-4.5vw']
+    [0, 0.74],
+    [1.0, 2.1]
   );
 
   const bridgeRadius = useTransform(
     scrollYProgress,
-    [0, 0.65],
-    ['10px', '16px']
+    [0, 0.74],
+    ['6px', '12px']
+  );
+
+  const bridgeX = useTransform(
+    scrollYProgress,
+    [0, 0.74],
+    ['0vw', '-4.8vw']
   );
 
   const isBelowFold = !item.initialVisible;
 
-  // Compute final Y translation
   const effectiveY = shouldReduceMotion
     ? 0
     : isBelowFold
@@ -130,98 +123,119 @@ function ScatteredCard({
         scale: isBridge && !shouldReduceMotion ? bridgeScale : 1,
         pointerEvents: 'auto',
       }}
-      className={`pulse-scatter-card-wrap ${isBridge ? 'is-bridge' : ''}`}
+      className={`pulse-scatter-card-wrap pulse-photo-slot-${item.slot} ${isBridge ? 'is-bridge' : ''}`}
     >
-      <button
-        onClick={onSelectZone}
+      <Link
+        to={`/assignments?zone=${item.zoneId}`}
+        onClick={(e) => {
+          e.preventDefault();
+          onSelectZone();
+        }}
         onMouseEnter={onHoverStart}
         onMouseLeave={onHoverEnd}
         onFocus={onHoverStart}
         onBlur={onHoverEnd}
-        aria-label={`Open ${zoneInfo.name} sector: ${zoneInfo.staffed} of ${zoneInfo.required} volunteers`}
+        aria-label={`Open ${zoneInfo.name} zone`}
+        className="pulse-scatter-card-link"
         style={{
           width: '100%',
           height: '100%',
           padding: 0,
+          margin: 0,
           border: 'none',
           background: 'none',
           cursor: 'pointer',
           display: 'block',
           position: 'relative',
-          textAlign: 'left',
+          borderRadius: isBridge && !shouldReduceMotion ? bridgeRadius : '6px',
+          overflow: 'visible',
+          textDecoration: 'none',
         }}
       >
-        {/* Warm Cream Card Frame Wrapper */}
+        {/* Edge-to-edge photo card frame (no cream/white border, no padding, no shadow, corner radius 6px) */}
         <motion.div
           style={{
             width: '100%',
             height: '100%',
-            borderRadius: isBridge && !shouldReduceMotion ? bridgeRadius : item.radius,
+            borderRadius: isBridge && !shouldReduceMotion ? bridgeRadius : '6px',
             overflow: 'hidden',
-            backgroundColor: MEDIA_MOTION_CONFIG.creamBg, // #F4F1EA Warm Cream
-            padding: '7px', // Crisp cream border framing
-            boxShadow: isHovered
-              ? '0 24px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(244, 241, 234, 0.25)'
-              : '0 16px 36px rgba(0, 0, 0, 0.65)',
-            border: '1px solid rgba(244, 241, 234, 0.35)',
-            transform: isHovered ? `scale(${MEDIA_MOTION_CONFIG.hoverScale})` : 'scale(1)',
-            transition: 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease',
+            backgroundColor: '#0a0a10',
+            position: 'relative',
           }}
+          className="pulse-scatter-card-inner"
         >
-          {/* Inner Image Container */}
-          <div
+          {/* Photographic image with unified cinematic grade: contrast 1.08, saturate 1.1, brightness 0.9 */}
+          <img
+            src={item.src}
+            alt={item.alt || item.subject}
+            loading="eager"
+            decoding="async"
             style={{
               width: '100%',
               height: '100%',
-              borderRadius: '4px',
-              overflow: 'hidden',
-              backgroundColor: '#121218',
+              objectFit: 'cover',
+              objectPosition: 'center',
+              display: 'block',
+              filter: 'contrast(1.08) saturate(1.1) brightness(0.9)',
+              transform: isHovered ? 'scale(1.03)' : 'scale(1)',
+              transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
             }}
-          >
-            <img
-              src={item.src}
-              alt={item.subject}
-              loading={item.initialVisible ? 'eager' : 'lazy'}
-              decoding="async"
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                display: 'block',
-              }}
-            />
-          </div>
-        </motion.div>
-      </button>
+          />
 
-      {/* Hover/focus mono tag beneath card */}
-      <motion.div
-        initial={false}
-        animate={{ opacity: isHovered ? 1 : 0, y: isHovered ? 5 : -2 }}
-        transition={{ duration: 0.18 }}
-        style={{
-          position: 'absolute',
-          top: '100%',
-          left: 0,
-          pointerEvents: 'none',
-          marginTop: '6px',
-          whiteSpace: 'nowrap',
-          fontFamily: 'var(--font-mono, monospace)',
-          fontSize: '9.5px',
-          fontWeight: 700,
-          letterSpacing: '0.12em',
-          color: '#F4F1EA',
-          backgroundColor: 'rgba(0, 0, 0, 0.85)',
-          padding: '3px 8px',
-          borderRadius: '2px',
-          border: '1px solid rgba(244, 241, 234, 0.3)',
-          textTransform: 'uppercase',
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.9)',
-        }}
-        className="font-mono"
-      >
-        {zoneInfo.name} · {zoneInfo.staffed}/{zoneInfo.required}
-      </motion.div>
+          {/* Faint edge vignette */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              borderRadius: isBridge && !shouldReduceMotion ? bridgeRadius : '6px',
+              background: 'radial-gradient(circle at center, transparent 60%, rgba(0, 0, 0, 0.45) 100%)',
+            }}
+          />
+
+          {/* Subtle film-grain overlay (6–8% opacity) */}
+          <div
+            className="pulse-film-grain"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              borderRadius: isBridge && !shouldReduceMotion ? bridgeRadius : '6px',
+              opacity: 0.07,
+            }}
+          />
+        </motion.div>
+
+        {/* Hover/focus tiny mono tag below card (§7: fades in below, e.g. MAIN STAGE · 14/16) */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            marginTop: '6px',
+            pointerEvents: 'none',
+            whiteSpace: 'nowrap',
+            fontFamily: 'var(--font-mono, monospace)',
+            fontSize: '10px',
+            fontWeight: 600,
+            letterSpacing: '0.08em',
+            color: '#FFFFFF',
+            backgroundColor: 'rgba(10, 10, 16, 0.85)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
+            padding: '3px 8px',
+            borderRadius: '2px',
+            textTransform: 'uppercase',
+            opacity: isHovered ? 1 : 0,
+            transform: isHovered ? 'translateY(0)' : 'translateY(-3px)',
+            transition: 'opacity 0.2s ease, transform 0.2s ease',
+            zIndex: 10,
+          }}
+          className="font-mono"
+        >
+          {zoneInfo.name} · {zoneInfo.staffed}/{zoneInfo.required}
+        </div>
+      </Link>
     </motion.div>
   );
 }

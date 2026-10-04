@@ -2,25 +2,20 @@ import React, { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import CoordinationOrb from './CoordinationOrb';
 import FloatingEventMedia from './FloatingEventMedia';
-import LiveDot from './primitives/LiveDot';
 import { useReducedMotionSafe } from '../../hooks/useReducedMotionSafe';
 
 /**
- * TUNING CONFIG: Reference Hero (§4, §5.1, §5.4)
- * Background: Pure Black (#000000)
- * Tight stage height (~112vh) so the lead stage image of EventZoneSequence
- * enters the viewport while the headline and globe are still leaving.
- * Zero blank dark space.
- * Headline: (50vw, 62vh), Archivo 900
- * Globe: (49.7vw, 60vh), WebGL wireframe line loops & tilted orbit ring
+ * TUNING CONFIG: Reference Hero (§2, §3, §4, §8)
+ * - Viewport reference: 1908 × 795
+ * - Background: cool near-black (#0a0a10)
+ * - One shared center: headline, globe, and Menu pill at left: 50%; transform: translateX(-50%)
+ * - Headline: (50vw, 62vh), Archivo 900, clamp(32px, min(4.7vw, 8.5vh), 96px), width capped at ~44vw
+ * - Globe: (50vw, 60vh), diameter min(27vw, 64vh), wireframe line loops with orbit ring
+ * - Stacking: Globe (z: 2), Photos (z: 3-5), Headline (z: 10)
  */
 export const HERO_CONFIG = {
-  headlineCenter: { x: '50vw', y: '62vh' },
-  fontSizeVw: 4.7,
-  lineHeight: 0.94,
-  letterSpacing: '-0.01em',
-  globeCenter: { x: '49.7vw', y: '60vh' },
-  globeDiameterVw: 27,
+  headlineCenter: { x: '50%', y: '62vh' },
+  globeCenter: { x: '50%', y: '60vh' },
   bgColor: '#0a0a10',
   stageHeight: '112vh',
 };
@@ -34,29 +29,24 @@ export function ReferenceHero() {
     offset: ['start start', 'end start'],
   });
 
-  // 1:1 Natural scroll translation across the hero exit
+  // Base 1:1 Natural scroll translation across hero exit
   const masterY = useTransform(
     scrollYProgress,
     [0, 0.72],
     ['0vh', '-65vh']
   );
 
+  // Globe lags master natural scroll by at most ~2vh
   const globeY = useTransform(
     scrollYProgress,
     [0, 0.72],
-    ['0vh', '-62vh']
+    ['0vh', '-63vh']
   );
 
+  // Headline fades out smoothly during hero exit
   const headlineOpacity = useTransform(
     scrollYProgress,
     [0, 0.52],
-    [1, 0]
-  );
-
-  // Eyebrow and bottom meta exit early with headline
-  const metaOpacity = useTransform(
-    scrollYProgress,
-    [0, 0.35],
     [1, 0]
   );
 
@@ -67,14 +57,15 @@ export function ReferenceHero() {
       className="pulse-reference-hero-container"
       style={{
         position: 'relative',
-        backgroundColor: HERO_CONFIG.bgColor, // Pure Black (#000000)
+        backgroundColor: HERO_CONFIG.bgColor,
         color: '#FFFFFF',
-        height: shouldReduceMotion ? '100vh' : HERO_CONFIG.stageHeight,
+        height: shouldReduceMotion ? '100dvh' : HERO_CONFIG.stageHeight,
         width: '100%',
         zIndex: 10,
+        overflowX: 'clip', // overflow-x: clip on hero wrapper only, never overflow: hidden on html/body
       }}
     >
-      {/* Viewport Stage */}
+      {/* Viewport Stage: 100dvh minimum height, relative positioning with vw/vh */}
       <div
         className="pulse-dark-stage"
         style={{
@@ -82,17 +73,18 @@ export function ReferenceHero() {
           top: 0,
           left: 0,
           width: '100%',
-          height: '100vh',
+          height: '100dvh',
+          minHeight: '100dvh',
           overflow: 'clip',
           backgroundColor: HERO_CONFIG.bgColor,
         }}
       >
-        {/* Layer 1: Background Wireframe Coordination Orb */}
+        {/* Layer 1: Background Wireframe Coordination Orb (z-index 2) */}
         <motion.div
           style={{
-            y: shouldReduceMotion ? 0 : globeY,
             position: 'absolute',
             inset: 0,
+            y: shouldReduceMotion ? 0 : globeY,
             pointerEvents: 'none',
             zIndex: 2,
           }}
@@ -100,119 +92,68 @@ export function ReferenceHero() {
           <CoordinationOrb />
         </motion.div>
 
-        {/* Layer 2: Scattered Floating Cream Cards & Bridge Media */}
+        {/* Layer 2: Scattered Floating Photographic Media Cards & Bridge (z-index 3-5) */}
         <FloatingEventMedia scrollYProgress={scrollYProgress} />
 
-        {/* Top Eyebrow: LIVE EVENT COORDINATION · TECHFEST 2026 · EVENT ACTIVE */}
-        <motion.div
+        {/* Layer 3: Centered Display Headline (z-index 10, above globe) */}
+        {/* Outer static container permanently preserves exact center at 50%, 62vh */}
+        <div
           style={{
             position: 'absolute',
-            top: '7vh',
             left: '50%',
-            transform: 'translateX(-50%)',
-            opacity: shouldReduceMotion ? 1 : metaOpacity,
-            y: shouldReduceMotion ? 0 : masterY,
-            zIndex: 15,
-            pointerEvents: 'auto',
-          }}
-        >
-          <div
-            className="font-mono pulse-hero-eyebrow"
-            style={{
-              fontSize: '0.72rem',
-              color: 'rgba(255, 255, 255, 0.65)',
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '6px 14px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              backgroundColor: 'rgba(255, 255, 255, 0.03)',
-              borderRadius: '2px',
-              userSelect: 'none',
-            }}
-          >
-            <LiveDot size={6} />
-            <span>LIVE EVENT COORDINATION · TECHFEST 2026 · EVENT ACTIVE</span>
-          </div>
-        </motion.div>
-
-        {/* Layer 3: Lower-Center Display Headline (§4.2, §5.1) */}
-        <motion.div
-          style={{
-            position: 'absolute',
-            left: HERO_CONFIG.headlineCenter.x,
-            top: HERO_CONFIG.headlineCenter.y,
+            top: '62vh',
             transform: 'translate(-50%, -50%)',
             textAlign: 'center',
             zIndex: 10,
-            y: shouldReduceMotion ? 0 : masterY,
-            opacity: shouldReduceMotion ? 1 : headlineOpacity,
             pointerEvents: 'none',
             width: '100%',
-            maxWidth: '1440px',
-            paddingLeft: '1.5rem',
-            paddingRight: '1.5rem',
+            maxWidth: '44vw',
+            paddingLeft: '1rem',
+            paddingRight: '1rem',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
           className="pulse-hero-headline-wrap"
         >
-          <h1
+          {/* Inner motion container applies scroll translation & fade without overwriting center */}
+          <motion.div
             style={{
-              fontFamily: "'Archivo', 'Archivo Black', 'Bricolage Grotesque', sans-serif",
-              fontVariationSettings: "'wdth' 125, 'wght' 900",
-              fontWeight: 900,
-              fontSize: 'clamp(2.6rem, 4.7vw, 5.2rem)',
-              lineHeight: HERO_CONFIG.lineHeight,
-              letterSpacing: HERO_CONFIG.letterSpacing,
-              textTransform: 'uppercase',
-              color: '#FFFFFF',
-              margin: 0,
-              padding: 0,
-              whiteSpace: 'pre-line',
-              textShadow: '0 4px 30px rgba(0, 0, 0, 0.9)',
+              y: shouldReduceMotion ? 0 : masterY,
+              opacity: shouldReduceMotion ? 1 : headlineOpacity,
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
-            className="pulse-hero-display-h1"
           >
-            {"EVERY PERSON.\nEVERY ZONE.\nIN SYNC."}
-          </h1>
-        </motion.div>
-
-        {/* Bottom Meta Line: 128 ACTIVE VOLUNTEERS // 5 CRITICAL ZONES */}
-        <motion.div
-          style={{
-            position: 'absolute',
-            bottom: '105px', // Above bottom menu pill
-            left: 'clamp(1.5rem, 4vw, 3.5rem)',
-            right: 'clamp(1.5rem, 4vw, 3.5rem)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            zIndex: 12,
-            opacity: shouldReduceMotion ? 1 : metaOpacity,
-            pointerEvents: 'none',
-          }}
-          className="font-mono pulse-hero-meta-bar"
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span
+            <h1
               style={{
-                width: '6px',
-                height: '6px',
-                borderRadius: '50%',
-                backgroundColor: '#10b981',
-                boxShadow: '0 0 8px #10b981',
+                fontFamily: "'Archivo', 'Archivo Black', sans-serif",
+                fontVariationSettings: "'wdth' 120, 'wght' 900",
+                fontWeight: 900,
+                fontSize: 'clamp(32px, min(4.7vw, 8.5vh), 96px)',
+                lineHeight: 0.94,
+                letterSpacing: '-0.01em',
+                textTransform: 'uppercase',
+                color: '#FFFFFF',
+                margin: 0,
+                padding: 0,
+                textAlign: 'center',
+                textWrap: 'balance',
+                textShadow: '0 0 24px rgba(10, 10, 16, 0.65)',
+                width: '100%',
               }}
-            />
-            <span style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.6)', letterSpacing: '0.12em' }}>
-              128 ACTIVE VOLUNTEERS // 5 CRITICAL ZONES
-            </span>
-          </div>
-
-          <span style={{ fontSize: '0.72rem', color: 'rgba(255, 255, 255, 0.45)', letterSpacing: '0.12em' }}>
-            SCROLL TO EXPLORE ZONES ↓
-          </span>
-        </motion.div>
+              className="pulse-hero-display-h1"
+            >
+              EVERY PERSON.<br />
+              EVERY ZONE.<br />
+              IN SYNC.
+            </h1>
+          </motion.div>
+        </div>
       </div>
     </div>
   );

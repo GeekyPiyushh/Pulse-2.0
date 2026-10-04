@@ -800,12 +800,48 @@ h1, h2, h3,
   border-top: 1px solid var(--pulse);
 }
 
-/* Responsive Pass (§8) */
-@media (max-width: 1024px) {
-  .pulse-photo-4,
-  .pulse-photo-5,
-  .pulse-photo-6 {
+/* Hero Photographic Cards & Film-Grain (§5, §7) */
+.pulse-film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+.pulse-scatter-card-link:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 3px;
+}
+
+/* Responsive Rules (§9) */
+@media (max-height: 640px) {
+  /* Short windows: reduce headline & globe, hide 2 photos nearest headline (slots 1 & 2) */
+  .pulse-photo-slot-1,
+  .pulse-photo-slot-2 {
     display: none !important;
+  }
+  .pulse-hero-display-h1 {
+    font-size: clamp(24px, 4vw, 48px) !important;
+  }
+  #coordination-orb-container {
+    width: min(50vw, 105vh) !important;
+    height: min(30vw, 64vh) !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  /* Tablet: show 4 photos (hide slots 1 & 5), headline ~7vw, globe ~45vw */
+  .pulse-photo-slot-1,
+  .pulse-photo-slot-5 {
+    display: none !important;
+  }
+  .pulse-hero-display-h1 {
+    font-size: clamp(32px, 7vw, 68px) !important;
+  }
+  .pulse-hero-headline-wrap {
+    max-width: 68vw !important;
+  }
+  #coordination-orb-container {
+    width: min(75vw, 140vh) !important;
+    height: min(45vw, 85vh) !important;
   }
   .pulse-zone-card {
     height: clamp(480px, 78vh, 720px) !important;
@@ -824,14 +860,21 @@ h1, h2, h3,
 }
 
 @media (max-width: 640px) {
-  .pulse-photo-1,
-  .pulse-photo-2,
-  .pulse-photo-4,
-  .pulse-photo-5 {
+  /* Mobile: headline 9–10vw, 3 small photos (slots 3, 4, 6), simplified globe centered, compact Menu pill */
+  .pulse-photo-slot-1,
+  .pulse-photo-slot-2,
+  .pulse-photo-slot-5 {
     display: none !important;
   }
-  .pulse-dark-hero-headline {
-    font-size: clamp(2rem, 9.4vw, 3.4rem) !important;
+  .pulse-hero-display-h1 {
+    font-size: clamp(28px, 9.6vw, 46px) !important;
+  }
+  .pulse-hero-headline-wrap {
+    max-width: 88vw !important;
+  }
+  #coordination-orb-container {
+    width: 88vw !important;
+    height: 52vh !important;
   }
   .pulse-zone-card {
     width: 82vw !important;

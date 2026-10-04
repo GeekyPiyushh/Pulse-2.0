@@ -17,7 +17,15 @@ import registrationImg from '../assets/event/registration.jpg';
 import foodZoneImg from '../assets/event/food-zone.jpg';
 import backstageImg from '../assets/event/backstage.jpg';
 
-// Hero Scattered Media
+// Hero Photographic Media (WebP 1200px under 250KB)
+import mainStageWebp from '../assets/event/main-stage.webp';
+import backstageWebp from '../assets/event/backstage.webp';
+import registrationWebp from '../assets/event/registration.webp';
+import entryGateWebp from '../assets/event/entry-gate.webp';
+import foodZoneWebp from '../assets/event/food-zone.webp';
+import crowdStageWebp from '../assets/event/crowd-stage.webp';
+
+// Hero Fallback Placeholders
 import heroLeftTop from '../assets/event/hero-left-top.svg';
 import heroLeftBot from '../assets/event/hero-left-bot.svg';
 import heroCenterCrowd from '../assets/event/hero-center-crowd.svg';
@@ -119,147 +127,145 @@ export const eventZones = [
 ];
 
 /**
- * TUNING CONFIG: Hero Media
- * Significantly enlarged dimensions (larger, wider, longer) with warm cream background.
- * Adjusted coordinates so they float prominently on the black canvas without overlapping the center globe/headline.
+ * TUNING CONFIG: Hero Media (§5)
+ * Six primary scattered photo cards + two below-the-fold bridge media.
+ * Card style: edge-to-edge, 6px radius, no border, no padding, no shadow.
+ * Positions and widths use viewport percentages with min(<vw>, <vh-based value>) to shrink in short windows.
  */
 export const heroMedia = [
   {
     id: 'hero-1',
+    slot: 1,
     zoneId: 'main-stage',
-    subject: 'Red-lit crowd / stage truss',
-    src: heroRightTop,
-    left: '18vw',
-    top: '7vh',
-    width: '15.5vw', // Enlarged from 7.8vw
-    minWidth: '220px',
+    subject: 'Main Stage concert lights and crowd',
+    src: mainStageWebp || heroRightTop,
+    left: '23vw',
+    top: '10vh',
+    width: 'min(8vw, 17vh)',
     aspectRatio: '3/4',
     speed: 1.35,
-    radius: '10px',
     zIndex: 3,
     caption: 'MAIN STAGE · 14/16',
+    alt: 'Main Stage concert stage and lighting',
     isBridge: false,
     initialVisible: true,
   },
   {
     id: 'hero-2',
+    slot: 2,
     zoneId: 'backstage',
-    subject: 'Silhouette DJ, purple/orange',
-    src: heroRightPort1,
-    left: '64vw',
-    top: '6vh',
-    width: '17.5vw', // Enlarged from 9.2vw
-    minWidth: '240px',
+    subject: 'Backstage crew and wings',
+    src: backstageWebp || heroRightPort1,
+    left: '60vw',
+    top: '8vh',
+    width: 'min(9vw, 19vh)',
     aspectRatio: '4/3',
     speed: 1.4,
-    radius: '10px',
     zIndex: 3,
     caption: 'BACKSTAGE · 08/08',
+    alt: 'Backstage production crew and artist wings',
     isBridge: false,
     initialVisible: true,
   },
   {
     id: 'hero-3',
+    slot: 3,
     zoneId: 'registration',
-    subject: 'DJ with raised hands, magenta',
-    src: heroLeftTop,
-    left: '3vw',
-    top: '32vh',
-    width: '16.5vw', // Enlarged from 8.2vw
-    minWidth: '220px',
+    subject: 'Event registration desk and volunteers',
+    src: registrationWebp || heroLeftTop,
+    left: '6vw',
+    top: '37vh',
+    width: 'min(8vw, 17vh)',
     aspectRatio: '3/4',
     speed: 1.25,
-    radius: '10px',
     zIndex: 3,
     caption: 'REGISTRATION · 12/12',
+    alt: 'Event registration desk and attendee badge check-in',
     isBridge: false,
     initialVisible: true,
   },
   {
     id: 'hero-4',
+    slot: 4,
     zoneId: 'entry-gate',
-    subject: 'Tent / venue exterior',
-    src: heroLeftBot,
-    left: '4vw',
-    top: '72vh',
-    width: '21vw', // Enlarged from 11.9vw
-    minWidth: '280px',
+    subject: 'Festival entrance crowd and turnstiles',
+    src: entryGateWebp || heroLeftBot,
+    left: '7vw',
+    top: '77vh',
+    width: 'min(12vw, 25vh)',
     aspectRatio: '4/5',
     speed: 1.0,
-    radius: '10px',
     zIndex: 3,
     caption: 'ENTRY GATE · 18/20',
+    alt: 'Festival entrance gates and entry security turnstiles',
     isBridge: false,
     initialVisible: true,
   },
   {
     id: 'hero-5',
+    slot: 5,
     zoneId: 'food-zone',
-    subject: 'Teal crowd at stage',
-    src: heroRightPort2,
-    left: '81vw',
-    top: '44vh',
-    width: '16.5vw', // Enlarged from 8.1vw
-    minWidth: '220px',
+    subject: 'Food zone stalls and concessions at night',
+    src: foodZoneWebp || heroRightPort2,
+    left: '86vw',
+    top: '50vh',
+    width: 'min(8vw, 17vh)',
     aspectRatio: '3/4',
     speed: 1.05,
-    radius: '10px',
-    zIndex: 2,
+    zIndex: 2, // Behind slot 6
     caption: 'FOOD ZONE · 09/10',
+    alt: 'Festival food stalls and concession area at night',
     isBridge: false,
     initialVisible: true,
   },
   {
     id: 'hero-6',
-    zoneId: 'backstage',
-    subject: 'Hot red/orange stage',
-    src: backstageImg,
-    left: '76vw',
-    top: '67vh',
-    width: '19.5vw', // Enlarged from 10.3vw
-    minWidth: '260px',
+    slot: 6,
+    zoneId: 'main-stage',
+    subject: 'Festival crowd under red concert stage lights',
+    src: crowdStageWebp || backstageImg,
+    left: '81vw',
+    top: '70vh',
+    width: 'min(10vw, 21vh)',
     aspectRatio: '2/3',
     speed: 1.0,
-    radius: '10px',
-    zIndex: 4,
-    caption: 'BACKSTAGE · LIVE',
+    zIndex: 4, // In front of slot 5, overlapping lower-left
+    caption: 'MAIN STAGE · CROWD',
+    alt: 'Festival crowd hands raised under red stage lights',
     isBridge: false,
     initialVisible: true,
   },
   {
     id: 'hero-7-small-crowd',
+    slot: 7,
     zoneId: 'entry-gate',
-    subject: 'Small crowd shot',
-    src: heroCenterCrowd,
-    left: '24vw',
-    top: '110vh',
-    targetTopMid: '24vh',
-    width: '17vw', // Enlarged from 8.9vw
-    minWidth: '230px',
+    subject: 'Small crowd shot rising into view',
+    src: entryGateWebp || heroCenterCrowd,
+    left: '27.7vw',
+    top: '108vh',
+    width: 'min(8.9vw, 18vh)',
     aspectRatio: '1.43/1',
     speed: 1.1,
-    radius: '10px',
     zIndex: 3,
     caption: 'ENTRY GATE · FLOW',
+    alt: 'Festival crowd ingress line',
     isBridge: false,
     initialVisible: false,
   },
   {
     id: 'hero-8-bridge-dj',
+    slot: 8,
     zoneId: 'main-stage',
-    subject: 'Bridge DJ (grows and drifts)',
-    src: heroBridgeStage,
-    left: '52vw',
+    subject: 'Bridge DJ (grows and drifts toward strip)',
+    src: mainStageWebp || heroBridgeStage,
+    left: '52.4vw',
     top: '108vh',
-    targetTopMid: '28vh',
-    width: '16vw', // Starts at 16vw, expands to 28vw+
-    expandedWidth: '28vw',
+    width: 'min(9vw, 18vh)',
     aspectRatio: '4/3',
     speed: 1.0,
-    radius: '10px',
-    expandedRadius: '16px',
     zIndex: 5,
     caption: 'MAIN STAGE · 14/16',
+    alt: 'Main Stage production deck and DJ lighting',
     isBridge: true,
     initialVisible: false,
   },
