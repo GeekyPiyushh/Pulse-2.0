@@ -483,10 +483,12 @@ export const calculateEventResilience = async (
   };
 
   const [zones, shifts, roles, dbAssignments, dbVolunteers] = await Promise.all([
-    Zone.find(refQuery).sort({ name: 1 }),
-    Shift.find(refQuery).sort({ startTime: 1 }),
-    Role.find(refQuery).sort({ name: 1 }),
-    assignmentsPool ? Promise.resolve(assignmentsPool) : Assignment.find(refQuery),
+    Zone.find(refQuery).sort({ name: 1 }).lean(),
+    Shift.find(refQuery).sort({ startTime: 1 }).lean(),
+    Role.find(refQuery).sort({ name: 1 }).lean(),
+    assignmentsPool
+      ? Promise.resolve(assignmentsPool)
+      : Assignment.find(refQuery).populate('shift').lean(),
     volunteersPool
       ? Promise.resolve(volunteersPool)
       : Volunteer.find({
@@ -497,7 +499,7 @@ export const calculateEventResilience = async (
             { eventId: null, event: null },
           ],
           status: { $nin: ['dropped', 'dropout', 'no_show'] },
-        }),
+        }).lean(),
   ]);
 
   const assignments = assignmentsPool || dbAssignments;
@@ -511,7 +513,7 @@ export const calculateEventResilience = async (
     assignments,
     allVolunteers,
     eventId,
-    assignmentsPool
+    assignments
   );
 };
 

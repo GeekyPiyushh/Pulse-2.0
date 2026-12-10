@@ -127,12 +127,29 @@ export function LiveActivityPanel({
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {displayedActivities.map((act, idx) => {
-              const cfg = categoryConfig[act.category] || categoryConfig.checkin;
+              const typeLower = String(act.category || act.type || act.action || '').toLowerCase();
+              const resolvedCategory = typeLower.includes('drop')
+                ? 'dropout'
+                : typeLower.includes('replac') || typeLower.includes('assign')
+                ? 'replacement'
+                : typeLower.includes('incident') || typeLower.includes('escalat')
+                ? 'incident'
+                : typeLower.includes('task') || typeLower.includes('announce')
+                ? 'task'
+                : 'checkin';
+              const cfg = categoryConfig[resolvedCategory] || categoryConfig.checkin;
+              const displayText = act.text || act.message || act.description || 'Operational update logged';
+              const displayTime =
+                act.time ||
+                (act.createdAt
+                  ? new Date(act.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : 'Just now');
+              const displayZone = act.zone || act.metadata?.zoneId || null;
               const isLast = idx === displayedActivities.length - 1;
 
               return (
                 <div
-                  key={act.id || idx}
+                  key={act.id || act._id || idx}
                   style={{
                     display: 'flex',
                     alignItems: 'flex-start',
@@ -183,7 +200,7 @@ export function LiveActivityPanel({
                         fontWeight: 600
                       }}
                     >
-                      {act.text}
+                      {displayText}
                     </div>
 
                     <div
@@ -197,11 +214,11 @@ export function LiveActivityPanel({
                         color: 'var(--ink-3)'
                       }}
                     >
-                      <span>{act.time}</span>
-                      {act.zone && (
+                      <span>{displayTime}</span>
+                      {displayZone && (
                         <>
                           <span>·</span>
-                          <span style={{ color: 'var(--ink-2)' }}>{act.zone}</span>
+                          <span style={{ color: 'var(--ink-2)' }}>{displayZone}</span>
                         </>
                       )}
                     </div>

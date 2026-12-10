@@ -1,4 +1,5 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const rawApiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, '');
 
 // ==========================================
 // AUTH SESSION MANAGEMENT (localStorage)
@@ -71,11 +72,15 @@ export async function request(endpoint, options = {}) {
   // If token is missing, attempt auto-login with default demo credentials
   if (!token && !endpoint.startsWith('/auth/')) {
     try {
+      const authController = new AbortController();
+      const authTimeoutId = setTimeout(() => authController.abort(), 45000);
       const authRes = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
+        signal: authController.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: 'coordinator@pulse-demo.local', password: 'PulseDemo@2026!' })
       });
+      clearTimeout(authTimeoutId);
       const authJson = await authRes.json();
       if (authJson.data?.token) {
         token = authJson.data.token;
@@ -95,7 +100,7 @@ export async function request(endpoint, options = {}) {
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const timeoutId = setTimeout(() => controller.abort(), 45000);
 
     const response = await fetch(url, {
       ...options,
@@ -295,6 +300,11 @@ export async function dropoutAssignment(eventId, assignmentOrVolunteerId) {
 export async function getSuggestions(eventId, assignmentIdOrRole) {
   const id = eventId || getSelectedEventId();
   return request(`/events/${id}/assignments/${assignmentIdOrRole}/suggestions`, { method: 'GET' });
+}
+
+export async function getRoleSuggestions(eventId, roleId) {
+  const id = eventId || getSelectedEventId();
+  return request(`/events/${id}/roles/${roleId}/suggestions`, { method: 'GET' });
 }
 
 export async function replaceAssignment(eventId, assignmentId, replacementVolunteerId) {

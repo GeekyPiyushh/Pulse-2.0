@@ -23,7 +23,7 @@ import './EventSetup.css';
 
 export function EventSetup() {
   const { showToast } = useToast();
-  const { currentEvent, selectedEventId, refreshEvents } = useEvent();
+  const { currentEvent, selectedEventId, refreshEvents, loadingEvents } = useEvent();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -49,7 +49,10 @@ export function EventSetup() {
 
   useEffect(() => {
     async function loadConfig() {
-      if (!selectedEventId) return;
+      if (!selectedEventId) {
+        if (!loadingEvents) setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         const res = await getStructure(selectedEventId);
@@ -110,7 +113,7 @@ export function EventSetup() {
       }
     }
     loadConfig();
-  }, [selectedEventId]);
+  }, [selectedEventId, loadingEvents]);
 
   const handleSaveSetup = async () => {
     try {

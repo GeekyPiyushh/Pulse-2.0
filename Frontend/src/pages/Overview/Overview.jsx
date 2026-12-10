@@ -12,7 +12,7 @@ import { ArrowRight, Clock } from 'lucide-react';
 import './Overview.css';
 
 export function Overview() {
-  const { selectedEventId, currentEvent } = useEvent();
+  const { selectedEventId, currentEvent, loadingEvents } = useEvent();
   const [data, setData] = useState(null);
   const [coverageData, setCoverageData] = useState(null);
   const [structureData, setStructureData] = useState(null);
@@ -22,7 +22,13 @@ export function Overview() {
   const navigate = useNavigate();
 
   const loadData = useCallback(async () => {
-    if (!selectedEventId) return;
+    if (!selectedEventId) {
+      if (!loadingEvents) {
+        setLoading(false);
+        setError('Unable to reach backend or no active event found. Check VITE_API_BASE_URL and backend health.');
+      }
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
@@ -51,7 +57,7 @@ export function Overview() {
     } finally {
       setLoading(false);
     }
-  }, [selectedEventId]);
+  }, [selectedEventId, loadingEvents]);
 
   useEffect(() => {
     loadData();

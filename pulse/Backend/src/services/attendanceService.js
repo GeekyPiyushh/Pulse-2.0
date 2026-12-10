@@ -15,22 +15,46 @@ export const populateAssignment = (query) => {
     .populate('event', 'name venue startTime endTime startAt endAt status');
 };
 
-const findAssignmentDoc = async (assignmentId) => {
+const findAssignmentDoc = async (assignmentId, eventId = null) => {
   if (!assignmentId) return null;
   const isObjectId = mongoose.Types.ObjectId.isValid(assignmentId);
-  return await Assignment.findOne({
+  const directMatch = await Assignment.findOne({
     $or: [
       { _id: assignmentId },
       ...(isObjectId ? [{ _id: new mongoose.Types.ObjectId(assignmentId) }] : []),
     ],
   });
+  if (directMatch) return directMatch;
+
+  // Fallback: support passing a volunteerId from the Volunteers roster page
+  const volFilter = {
+    $or: [
+      { volunteer: assignmentId },
+      { volunteerId: String(assignmentId) },
+      ...(isObjectId ? [{ volunteer: new mongoose.Types.ObjectId(assignmentId) }] : []),
+    ],
+    status: { $nin: ['dropped', 'cancelled', 'no_show'] },
+  };
+  if (eventId) {
+    const isEvtObj = mongoose.Types.ObjectId.isValid(eventId);
+    volFilter.$and = [
+      {
+        $or: [
+          { event: eventId },
+          { eventId: String(eventId) },
+          ...(isEvtObj ? [{ event: new mongoose.Types.ObjectId(eventId) }] : []),
+        ],
+      },
+    ];
+  }
+  return await Assignment.findOne(volFilter).sort({ createdAt: -1 });
 };
 
 /**
  * Check-in volunteer for an assignment
  */
 export const checkInAssignment = async (eventId, assignmentId) => {
-  const assignment = await findAssignmentDoc(assignmentId);
+  const assignment = await findAssignmentDoc(assignmentId, eventId);
   if (!assignment) {
     const err = new Error('Assignment not found');
     err.statusCode = 404;
@@ -80,7 +104,7 @@ export const checkInAssignment = async (eventId, assignmentId) => {
  * Check-out volunteer from an assignment and calculate hours worked
  */
 export const checkOutAssignment = async (eventId, assignmentId) => {
-  const assignment = await findAssignmentDoc(assignmentId);
+  const assignment = await findAssignmentDoc(assignmentId, eventId);
   if (!assignment) {
     const err = new Error('Assignment not found');
     err.statusCode = 404;
@@ -140,7 +164,7 @@ export const checkOutAssignment = async (eventId, assignmentId) => {
  * Mark assignment as dropped out
  */
 export const dropoutAssignment = async (eventId, assignmentId) => {
-  const assignment = await findAssignmentDoc(assignmentId);
+  const assignment = await findAssignmentDoc(assignmentId, eventId);
   if (!assignment) {
     const err = new Error('Assignment not found');
     err.statusCode = 404;

@@ -21,7 +21,7 @@ import { useNavigate } from 'react-router-dom';
 
 export function IncidentsPlaceholder() {
   const navigate = useNavigate();
-  const { selectedEventId, currentEvent } = useEvent();
+  const { selectedEventId, currentEvent, loadingEvents } = useEvent();
   const { showToast } = useToast();
 
   const [incidents, setIncidents] = useState([]);
@@ -38,7 +38,10 @@ export function IncidentsPlaceholder() {
   const [saving, setSaving] = useState(false);
 
   const fetchIncidents = useCallback(async () => {
-    if (!selectedEventId) return;
+    if (!selectedEventId) {
+      if (!loadingEvents) setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
@@ -64,7 +67,7 @@ export function IncidentsPlaceholder() {
     } finally {
       setLoading(false);
     }
-  }, [selectedEventId]);
+  }, [selectedEventId, loadingEvents]);
 
   useEffect(() => {
     fetchIncidents();

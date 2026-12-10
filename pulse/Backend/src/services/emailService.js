@@ -1,4 +1,4 @@
-﻿import { Resend } from 'resend';
+import { Resend } from 'resend';
 
 let resendClient = null;
 
@@ -25,11 +25,17 @@ export const clearSentEmails = () => {
   mockSentEmails.length = 0;
 };
 
+const getPrimaryClientUrl = () => {
+  const raw = process.env.CLIENT_URL || 'http://localhost:5173';
+  const first = raw.split(',')[0].trim().replace(/\/+$/, '');
+  return first || 'http://localhost:5173';
+};
+
 /**
  * Send email verification link
  */
 export const sendVerificationEmail = async ({ to, name, token }) => {
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const clientUrl = getPrimaryClientUrl();
   const verificationUrl = `${clientUrl}/verify-email?token=${token}`;
   const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 
@@ -81,7 +87,7 @@ export const sendVerificationEmail = async ({ to, name, token }) => {
  * Send password reset link
  */
 export const sendPasswordResetEmail = async ({ to, name, token }) => {
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const clientUrl = getPrimaryClientUrl();
   const resetUrl = `${clientUrl}/reset-password?token=${token}`;
   const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
 

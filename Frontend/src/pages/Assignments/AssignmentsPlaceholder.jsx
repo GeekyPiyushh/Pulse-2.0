@@ -16,6 +16,7 @@ import {
   getCoverage,
   getEventResilience,
   getSuggestions,
+  getRoleSuggestions,
   replaceAssignment,
   dropoutAssignment,
   checkIn,
@@ -43,7 +44,7 @@ import { useNavigate } from 'react-router-dom';
 
 export function AssignmentsPlaceholder() {
   const navigate = useNavigate();
-  const { selectedEventId, currentEvent } = useEvent();
+  const { selectedEventId, currentEvent, loadingEvents } = useEvent();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('assignments'); // 'assignments' | 'resilience' | 'simulator'
@@ -69,7 +70,10 @@ export function AssignmentsPlaceholder() {
   const [simulationResult, setSimulationResult] = useState(null);
 
   const loadAll = useCallback(async () => {
-    if (!selectedEventId) return;
+    if (!selectedEventId) {
+      if (!loadingEvents) setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
@@ -90,7 +94,7 @@ export function AssignmentsPlaceholder() {
     } finally {
       setLoading(false);
     }
-  }, [selectedEventId]);
+  }, [selectedEventId, loadingEvents]);
 
   useEffect(() => {
     loadAll();
@@ -169,9 +173,7 @@ export function AssignmentsPlaceholder() {
       } else if (asg.role?._id || asg.roleId) {
         // Fallback to role-level suggestions
         const roleId = asg.role?._id || asg.roleId;
-        const roleRes = await fetch(`http://localhost:5000/api/events/${selectedEventId}/roles/${roleId}/suggestions`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('pulse_auth_token') || ''}` }
-        }).then((r) => r.json());
+        const roleRes = await getRoleSuggestions(selectedEventId, roleId);
         if (roleRes.data) {
           setMatchingCandidates(roleRes.data);
         }

@@ -14,24 +14,30 @@ import { useNavigate } from 'react-router-dom';
 
 export function AnnouncementsPlaceholder() {
   const navigate = useNavigate();
-  const { selectedEventId, currentEvent, user } = useEvent();
+  const { selectedEventId, currentEvent, user, loadingEvents } = useEvent();
   const { showToast } = useToast();
 
   const [announcements, setAnnouncements] = useState([]);
   const [zones, setZones] = useState([]);
+  const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   // New Broadcast Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
-  const [audience, setAudience] = useState('All');
+  const [audience, setAudience] = useState('Everyone');
   const [zoneId, setZoneId] = useState('');
-  const [priority, setPriority] = useState('Standard');
+  const [roleId, setRoleId] = useState('');
+  const [priority, setPriority] = useState('Normal');
   const [saving, setSaving] = useState(false);
 
   const fetchAnnouncements = useCallback(async () => {
-    if (!selectedEventId) return;
+    if (!selectedEventId) {
+      if (!loadingEvents) setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
@@ -52,12 +58,18 @@ export function AnnouncementsPlaceholder() {
           setZoneId(structRes.data.zones[0]._id || structRes.data.zones[0].id);
         }
       }
+      if (structRes.data?.roles) {
+        setRoles(structRes.data.roles);
+        if (!roleId && structRes.data.roles.length > 0) {
+          setRoleId(structRes.data.roles[0]._id || structRes.data.roles[0].id);
+        }
+      }
     } catch (err) {
       setError(err.message || 'Network error fetching announcements');
     } finally {
       setLoading(false);
     }
-  }, [selectedEventId]);
+  }, [selectedEventId, loadingEvents]);
 
   useEffect(() => {
     fetchAnnouncements();
@@ -72,6 +84,10 @@ export function AnnouncementsPlaceholder() {
 
   const handleCreateBroadcast = async (e) => {
     e.preventDefault();
+    if (!title.trim()) {
+      showToast('Broadcast title is required', 'warning');
+      return;
+    }
     if (!message.trim()) {
       showToast('Broadcast message content is required', 'warning');
       return;
@@ -80,18 +96,24 @@ export function AnnouncementsPlaceholder() {
     try {
       setSaving(true);
       const payload = {
+        title: title.trim(),
         message: message.trim(),
         audience,
-        priority
+        priority,
+        createdBy: user?.name || 'Lead Coordinator'
       };
       if (audience === 'Zone') {
         payload.zoneId = zoneId || (zones[0]?._id || zones[0]?.id);
+      }
+      if (audience === 'Role') {
+        payload.roleId = roleId || (roles[0]?._id || roles[0]?.id);
       }
 
       const res = await createAnnouncement(selectedEventId, payload);
       if (res.data) {
         showToast('Broadcast transmission dispatched across all volunteer channels.', 'success');
         setIsModalOpen(false);
+        setTitle('');
         setMessage('');
         fetchAnnouncements();
       } else {
@@ -200,12 +222,18 @@ export function AnnouncementsPlaceholder() {
                     <span style={{ fontSize: '0.75rem', color: 'var(--ink-3)' }}>{timeStr}</span>
                   </div>
 
-                  <p style={{ margin: 0, fontSize: '0.95rem', color: 'var(--ink)', fontWeight: 500, fontFamily: 'var(--font-ui)' }}>
+                  {b.title && (
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ink)', fontFamily: 'var(--font-display)' }}>
+                      {b.title}
+                    </div>
+                  )}
+
+                  <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--ink-2)', fontWeight: 500, fontFamily: 'var(--font-ui)' }}>
                     "{b.message}"
                   </p>
 
                   <div style={{ fontSize: '0.75rem', color: 'var(--ink-3)' }} className="font-mono">
-                    DISPATCHED BY: {b.author?.name || b.authorName || 'Lead Coordinator'}
+                    DISPATCHED BY: {b.createdBy || b.author?.name || b.authorName || 'Lead Coordinator'}
                   </div>
                 </div>
               );
@@ -234,6 +262,20 @@ export function AnnouncementsPlaceholder() {
         <form onSubmit={handleCreateBroadcast} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '11px', fontFamily: 'var(--font-mono)', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
+              Broadcast Title *
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Gate 3 VIP Convoy Advisory"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--line-strong)', backgroundColor: 'var(--paper)', color: 'var(--ink)', boxSizing: 'border-box' }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '11px', fontFamily: 'var(--font-mono)', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
               Target Audience
             </label>
             <select
@@ -241,7 +283,7 @@ export function AnnouncementsPlaceholder() {
               onChange={(e) => setAudience(e.target.value)}
               style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--line-strong)', backgroundColor: 'var(--paper)', color: 'var(--ink)', boxSizing: 'border-box' }}
             >
-              <option value="All">All Channels (Entire Event Roster)</option>
+              <option value="Everyone">All Channels (Entire Event Roster)</option>
               <option value="Zone">Specific Zone</option>
               <option value="Role">Specific Role</option>
             </select>
@@ -266,6 +308,25 @@ export function AnnouncementsPlaceholder() {
             </div>
           )}
 
+          {audience === 'Role' && (
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontFamily: 'var(--font-mono)', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
+                Select Role
+              </label>
+              <select
+                value={roleId}
+                onChange={(e) => setRoleId(e.target.value)}
+                style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--line-strong)', backgroundColor: 'var(--paper)', color: 'var(--ink)', boxSizing: 'border-box' }}
+              >
+                {roles.map((r) => (
+                  <option key={r._id || r.id} value={r._id || r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div>
             <label style={{ display: 'block', fontSize: '11px', fontFamily: 'var(--font-mono)', fontWeight: 700, marginBottom: '4px', textTransform: 'uppercase' }}>
               Priority Level
@@ -275,7 +336,7 @@ export function AnnouncementsPlaceholder() {
               onChange={(e) => setPriority(e.target.value)}
               style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius)', border: '1px solid var(--line-strong)', backgroundColor: 'var(--paper)', color: 'var(--ink)', boxSizing: 'border-box' }}
             >
-              <option value="Standard">Standard</option>
+              <option value="Normal">Normal</option>
               <option value="Urgent">Urgent / High Priority</option>
             </select>
           </div>

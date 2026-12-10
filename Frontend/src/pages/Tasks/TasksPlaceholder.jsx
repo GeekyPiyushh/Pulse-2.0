@@ -14,7 +14,7 @@ import { useNavigate } from 'react-router-dom';
 
 export function TasksPlaceholder() {
   const navigate = useNavigate();
-  const { selectedEventId, currentEvent } = useEvent();
+  const { selectedEventId, currentEvent, loadingEvents } = useEvent();
   const { showToast } = useToast();
 
   const [tasks, setTasks] = useState([]);
@@ -31,7 +31,10 @@ export function TasksPlaceholder() {
   const [saving, setSaving] = useState(false);
 
   const fetchTasks = useCallback(async () => {
-    if (!selectedEventId) return;
+    if (!selectedEventId) {
+      if (!loadingEvents) setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
@@ -57,7 +60,7 @@ export function TasksPlaceholder() {
     } finally {
       setLoading(false);
     }
-  }, [selectedEventId]);
+  }, [selectedEventId, loadingEvents]);
 
   useEffect(() => {
     fetchTasks();
@@ -71,7 +74,7 @@ export function TasksPlaceholder() {
   }, [fetchTasks]);
 
   const handleToggleTaskStatus = async (taskId, currentStatus) => {
-    const nextStatus = currentStatus === 'Completed' || currentStatus === 'Resolved' ? 'Open' : 'Completed';
+    const nextStatus = currentStatus === 'Completed' || currentStatus === 'Resolved' ? 'Open' : 'Resolved';
     try {
       const res = await updateTask(selectedEventId, taskId, { status: nextStatus });
       if (res.data) {
@@ -309,7 +312,6 @@ export function TasksPlaceholder() {
               <option value="Low">Low</option>
               <option value="Medium">Medium</option>
               <option value="High">High</option>
-              <option value="Urgent">Urgent</option>
             </select>
           </div>
 

@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import cors from 'cors';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
@@ -15,10 +15,23 @@ import errorHandler from './middleware/errorHandler.js';
 const app = express();
 
 // Middleware configuration
-const corsOrigin = process.env.CLIENT_URL || true;
+const rawClientUrls = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((u) => u.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: corsOrigin,
+    origin: (origin, callback) => {
+      if (!origin || rawClientUrls.length === 0) {
+        return callback(null, true);
+      }
+      const normalizedOrigin = origin.replace(/\/+$/, '');
+      if (rawClientUrls.includes(normalizedOrigin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS policy blocked origin: ${origin}`));
+    },
     credentials: true,
   })
 );
@@ -26,7 +39,17 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Health Check Endpoint (Public)
+// Root & Health Check Endpoints (Public)
+app.get('/', (req, res) => {
+  res.status(200).json({
+    data: {
+      status: 'ok',
+      service: 'PULSE Backend API',
+      health: '/api/health',
+    },
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     data: {
@@ -42,7 +65,6 @@ app.use('/api/users', userRoutes);
 
 // Operational API Routes
 app.use('/api/events', eventRoutes);
-app.use('/api', eventRoutes);
 app.use('/api', volunteerRoutes);
 app.use('/api', assignmentRoutes);
 app.use('/api', taskRoutes);
@@ -50,6 +72,7 @@ app.use('/api', incidentRoutes);
 app.use('/api', announcementRoutes);
 app.use('/api', activityRoutes);
 app.use('/api', dashboardRoutes);
+app.use('/api', eventRoutes);
 
 // Central Error Handler
 app.use(errorHandler);

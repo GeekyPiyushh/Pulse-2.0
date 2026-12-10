@@ -2,10 +2,12 @@ import mongoose from 'mongoose';
 import dns from 'dns';
 
 // Ensure DNS can resolve MongoDB Atlas SRV records reliably on Windows environments
-try {
-  dns.setServers(['8.8.8.8', '1.1.1.1']);
-} catch {
-  // Fall back to system default DNS if setServers is unsupported
+if (process.platform === 'win32') {
+  try {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+  } catch {
+    // Fall back to system default DNS if setServers is unsupported
+  }
 }
 
 export const connectDB = async () => {

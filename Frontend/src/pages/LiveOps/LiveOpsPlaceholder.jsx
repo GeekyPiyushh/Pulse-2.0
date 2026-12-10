@@ -20,7 +20,7 @@ import { useNavigate } from 'react-router-dom';
 
 export function LiveOpsPlaceholder() {
   const navigate = useNavigate();
-  const { selectedEventId, currentEvent } = useEvent();
+  const { selectedEventId, currentEvent, loadingEvents } = useEvent();
 
   const [incidents, setIncidents] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -29,7 +29,10 @@ export function LiveOpsPlaceholder() {
   const [error, setError] = useState(null);
 
   const fetchLiveOpsData = useCallback(async () => {
-    if (!selectedEventId) return;
+    if (!selectedEventId) {
+      if (!loadingEvents) setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
@@ -47,7 +50,7 @@ export function LiveOpsPlaceholder() {
     } finally {
       setLoading(false);
     }
-  }, [selectedEventId]);
+  }, [selectedEventId, loadingEvents]);
 
   useEffect(() => {
     fetchLiveOpsData();
