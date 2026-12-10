@@ -26,9 +26,12 @@ export const clearSentEmails = () => {
 };
 
 const getPrimaryClientUrl = () => {
-  const raw = process.env.CLIENT_URL || 'http://localhost:5173';
+  const fallbackUrl = process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : 'http://localhost:5173';
+  const raw = process.env.CLIENT_URL || fallbackUrl;
   const first = raw.split(',')[0].trim().replace(/\/+$/, '');
-  return first || 'http://localhost:5173';
+  return first || fallbackUrl;
 };
 
 /**

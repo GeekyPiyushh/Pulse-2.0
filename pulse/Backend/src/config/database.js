@@ -10,20 +10,37 @@ if (process.platform === 'win32') {
   }
 }
 
+let cachedConnectionPromise = null;
+
 export const connectDB = async () => {
-  try {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (!cachedConnectionPromise) {
     const mongoURI = process.env.MONGODB_URI;
 
     if (!mongoURI) {
       throw new Error('MONGODB_URI is not defined in environment variables');
     }
 
-    await mongoose.connect(mongoURI);
-    console.log('MongoDB connected successfully');
-  } catch (error) {
-    console.error(`MongoDB connection failed: ${error.message}`);
-    throw error;
+    cachedConnectionPromise = mongoose
+      .connect(mongoURI, {
+        bufferCommands: true,
+        serverSelectionTimeoutMS: 10000,
+      })
+      .then((m) => {
+        console.log('MongoDB connected successfully');
+        return m.connection;
+      })
+      .catch((error) => {
+        cachedConnectionPromise = null;
+        console.error(`MongoDB connection failed: ${error.message}`);
+        throw error;
+      });
   }
+
+  return cachedConnectionPromise;
 };
 
 export default connectDB;

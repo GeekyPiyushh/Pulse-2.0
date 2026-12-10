@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import connectDB from './config/database.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
@@ -19,6 +20,13 @@ const rawClientUrls = (process.env.CLIENT_URL || '')
   .split(',')
   .map((u) => u.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+
+if (process.env.VERCEL_URL) {
+  rawClientUrls.push(`https://${process.env.VERCEL_URL}`.replace(/\/+$/, ''));
+}
+if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+  rawClientUrls.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`.replace(/\/+$/, ''));
+}
 
 app.use(
   cors({
@@ -57,6 +65,17 @@ app.get('/api/health', (req, res) => {
       message: 'PULSE API is running',
     },
   });
+});
+
+// Ensure MongoDB connection is established in serverless environments (e.g. Vercel)
+app.use('/api', async (req, res, next) => {
+  if (req.path === '/health') return next();
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Authentication & User Management Routes
